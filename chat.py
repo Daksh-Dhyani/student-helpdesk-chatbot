@@ -1,10 +1,13 @@
+import hashlib
 import html
+import json
 import os
 import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
+from urllib.parse import unquote
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -543,6 +546,20 @@ def clean_nickname(text):
     text = " ".join(clean_text(text).split())
     text = re.sub(r"[<>{}\[\]\\`\"]", "", text)
     return text[:NICK_MAX].strip()
+
+
+def nick_cookie_name(email):
+    """Browser cookie that remembers this account's nickname."""
+    digest = hashlib.sha256(email.lower().encode("utf-8")).hexdigest()
+    return "nx_nick_" + digest[:16]
+
+
+def read_nick_cookie(email):
+    try:
+        raw = st.context.cookies.get(nick_cookie_name(email), "")
+    except Exception:
+        return ""
+    return clean_nickname(unquote(raw or ""))
 
 
 @st.cache_resource
@@ -1236,6 +1253,9 @@ welcome = time_greeting() + "! 👋 How can I help you today?"
 ensure_state()
 email, user_name = current_user()
 sync_saved_chats(email)
+if email and not st.session_state.nickname:
+    # Database had nothing (or is unavailable): use the browser's copy.
+    st.session_state.nickname = read_nick_cookie(email)
 chat = current_chat()
 
 nickname = st.session_state.nickname if email else ""
@@ -1639,6 +1659,17 @@ CAMERA_JS = r"""
 })();
 
 (function () {
+  /* Remember the nickname in this browser so we never ask twice. */
+  var C = __NICK_COOKIE__;
+  if (!C || !C.value) return;
+  try {
+    var secure = window.parent.location.protocol === "https:" ? "; Secure" : "";
+    window.parent.document.cookie = C.name + "=" + encodeURIComponent(C.value) +
+      "; Max-Age=31536000; Path=/; SameSite=Lax" + secure;
+  } catch (e) {}
+})();
+
+(function () {
   /* Best effort: hide the badges Streamlit Cloud draws in the bottom-right
      corner of the wrapper page. Only runs when the app sits inside that
      wrapper (same domain); does nothing when run locally. */
@@ -1680,7 +1711,15 @@ CAMERA_JS = r"""
 })();
 </script>
 """
-components.html(CAMERA_JS, height=0)
+_cookie = None
+if email and st.session_state.nickname:
+    _cookie = {
+        "name": nick_cookie_name(email),
+        "value": st.session_state.nickname,
+    }
+components.html(
+    CAMERA_JS.replace("__NICK_COOKIE__", json.dumps(_cookie)), height=0
+)
 
 typed = st.chat_input(
     "Ask me anything (supports English, Hindi, Hinglish, code, files, photos)...",
