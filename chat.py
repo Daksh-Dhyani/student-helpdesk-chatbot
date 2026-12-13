@@ -65,6 +65,8 @@ SEARCH_DAILY_LIMIT = 30  # web searches for the whole site, per day (IST)
 
 
 CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+PROFILE_TITLE = "__profile__"  # hidden saved row that stores the nickname
+NICK_MAX = 30
 
 
 # Questions with these words are about Chandigarh University (verified
@@ -536,6 +538,13 @@ def clean_text(text):
     return CONTROL_CHARS.sub("", text or "").strip()
 
 
+def clean_nickname(text):
+    """A short, single-line, safe nickname (or "" if nothing usable)."""
+    text = " ".join(clean_text(text).split())
+    text = re.sub(r"[<>{}\[\]\\`\"]", "", text)
+    return text[:NICK_MAX].strip()
+
+
 @st.cache_resource
 def load_bot(file_stamp):
     faq = load_faq(FAQ_FILE)
@@ -710,6 +719,10 @@ def ensure_state():
     ss.setdefault("loaded_for", None)
     ss.setdefault("db_notice", "")
     ss.setdefault("cam_n", 0)
+    ss.setdefault("nickname", "")
+    ss.setdefault("profile_db_id", None)
+    ss.setdefault("nick_asked", False)
+    ss.setdefault("show_nick", False)
 
 
 def current_chat():
@@ -777,6 +790,7 @@ def delete_all_saved():
     except DBError:
         ss.db_notice = "Couldn't delete your saved chats right now."
         return
+    ss.profile_db_id = None
     ss.chats = [c for c in ss.chats if not c["db_id"]]
     if not ss.chats:
         fresh = new_chat()
@@ -793,6 +807,9 @@ def sync_saved_chats(email):
     if not email or ss.loaded_for == email:
         return
     ss.loaded_for = email
+    ss.nickname = ""
+    ss.profile_db_id = None
+    ss.nick_asked = False
     if not db_ready():
         return
     try:
@@ -802,6 +819,16 @@ def sync_saved_chats(email):
         return
     known = {c["db_id"] for c in ss.chats if c["db_id"]}
     for r in rows:
+        if r["title"] == PROFILE_TITLE:
+            ss.profile_db_id = r["id"]
+            try:
+                row = load_conversation(email, r["id"])
+                msgs = (row or {}).get("messages") or []
+                if msgs:
+                    ss.nickname = clean_nickname(msgs[0].get("content", ""))
+            except DBError:
+                pass
+            continue
         if r["id"] not in known:
             ss.chats.append({
                 "local": uuid.uuid4().hex,
@@ -858,6 +885,48 @@ def regenerate():
         question = msgs[-2]["content"]
         del msgs[-2:]
         st.session_state.pending = question
+
+
+def save_nickname(email, nick):
+    """Remember the nickname for this visit and, if signed in, in the database."""
+    ss = st.session_state
+    ss.nickname = nick
+    if not email or not db_ready():
+        return
+    try:
+        ss.profile_db_id = save_conversation(
+            email,
+            ss.profile_db_id,
+            PROFILE_TITLE,
+            [{"role": "profile", "content": nick, "source": "",
+              "sources": [], "note": ""}],
+        )
+    except DBError:
+        ss.db_notice = "Couldn't save your nickname right now."
+
+
+@st.dialog("Welcome! What should I call you?")
+def nickname_dialog(email):
+    st.write(
+        "Pick a nickname and Nexora AI will use it when it talks to you. "
+        "You can change it any time from the sidebar."
+    )
+    with st.form("nick_form", border=False):
+        nick = st.text_input(
+            "Nickname",
+            value=st.session_state.nickname,
+            max_chars=NICK_MAX,
+            placeholder="e.g. Daksh",
+        )
+        saved = st.form_submit_button("Save", use_container_width=True)
+    if saved:
+        clean = clean_nickname(nick)
+        if not clean:
+            st.warning("Type a nickname, or close this window to skip.")
+            return
+        save_nickname(email, clean)
+        st.rerun()
+    st.caption("Close this window to skip for now.")
 
 
 # ---------------------------------------------------------------- limits
@@ -1169,6 +1238,20 @@ email, user_name = current_user()
 sync_saved_chats(email)
 chat = current_chat()
 
+nickname = st.session_state.nickname if email else ""
+welcome = (
+    time_greeting()
+    + (", " + nickname if nickname else "")
+    + "! 👋 How can I help you today?"
+)
+if email and (
+    st.session_state.show_nick
+    or (not nickname and not st.session_state.nick_asked)
+):
+    st.session_state.nick_asked = True
+    st.session_state.show_nick = False
+    nickname_dialog(email)
+
 syllabus = ""
 
 
@@ -1192,6 +1275,11 @@ with st.sidebar:
             unsafe_allow_html=True,
         )
         st.button("Log out", on_click=st.logout, use_container_width=True)
+        st.button(
+            ("✏️ Nickname: " + nickname) if nickname else "✏️ Set nickname",
+            on_click=lambda: st.session_state.update(show_nick=True),
+            use_container_width=True,
+        )
     else:
         st.markdown('<div class="sb-card">', unsafe_allow_html=True)
         if auth_configured():
@@ -1313,6 +1401,11 @@ with st.sidebar:
         )
 
     profile_bits = []
+    if nickname:
+        profile_bits.append(
+            "nickname: " + nickname + " (call the person by this name "
+            "naturally, for example in greetings; not in every sentence)"
+        )
     if p_name.strip():
         profile_bits.append("name: " + " ".join(clean_text(p_name).split()))
     if p_role != "Not set":
@@ -1543,6 +1636,47 @@ CAMERA_JS = r"""
   if (P.__nxCamTimer) P.clearInterval(P.__nxCamTimer);
   inject();
   P.__nxCamTimer = P.setInterval(inject, 700);
+})();
+
+(function () {
+  /* Best effort: hide the badges Streamlit Cloud draws in the bottom-right
+     corner of the wrapper page. Only runs when the app sits inside that
+     wrapper (same domain); does nothing when run locally. */
+  var T, TD;
+  try {
+    T = window.top;
+    if (T === window.parent) return;
+    TD = T.document;
+  } catch (e) { return; }
+
+  function hideBadges() {
+    try {
+      var vw = T.innerWidth, vh = T.innerHeight;
+      var frames = Array.prototype.slice.call(TD.querySelectorAll("iframe"));
+      var known = TD.querySelectorAll(
+        '[class*="viewerBadge"], [class*="ViewerBadge"], [data-testid="manage-app-button"]'
+      );
+      known.forEach(function (el) { el.style.setProperty("display", "none", "important"); });
+      TD.querySelectorAll("body *").forEach(function (el) {
+        var tag = el.tagName;
+        if (tag === "IFRAME" || tag === "SCRIPT" || tag === "STYLE") return;
+        for (var i = 0; i < frames.length; i++) {
+          if (el === frames[i] || el.contains(frames[i])) return;
+        }
+        var cs = T.getComputedStyle(el);
+        if (cs.position !== "fixed" || cs.display === "none") return;
+        var r = el.getBoundingClientRect();
+        if (r.width > 0 && r.width <= 260 && r.height <= 260 &&
+            r.right > vw - 220 && r.bottom > vh - 220) {
+          el.style.setProperty("display", "none", "important");
+        }
+      });
+    } catch (e) {}
+  }
+
+  if (T.__nxHideTimer) T.clearInterval(T.__nxHideTimer);
+  hideBadges();
+  T.__nxHideTimer = T.setInterval(hideBadges, 800);
 })();
 </script>
 """
