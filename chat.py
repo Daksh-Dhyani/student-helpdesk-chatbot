@@ -885,6 +885,15 @@ div[data-testid="stChatInput"] textarea {
 .welcome-card { display: block !important; text-align: center !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 36px 0 12px !important; margin: 0 !important; }
 .welcome-card strong { display: block !important; font-size: clamp(1.2rem, 3.4vw, 1.7rem) !important; }
 .welcome-card small { display: block !important; margin-top: 8px !important; font-size: 13px !important; }
+
+/* Home screen: chat box sits right under the greeting, narrower */
+.stApp:has(.nx-home) [data-testid="stBottom"] {
+    position: absolute !important; top: 235px; bottom: auto !important;
+    left: 0; right: 0; background: transparent !important;
+}
+.stApp:has(.nx-home) [data-testid="stBottom"] > div { background: transparent !important; }
+.stApp:has(.nx-home) [data-testid="stChatInput"] { max-width: 640px; margin: 0 auto; }
+@media (max-width: 600px) { .stApp:has(.nx-home) [data-testid="stBottom"] { top: 310px; } }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1943,6 +1952,7 @@ with header_right:
 if not chat["messages"] and not incoming:
     st.markdown(
         f"""
+        <span class="nx-home"></span>
         <div class="welcome-card">
             <div>
                 <strong>{html.escape(welcome)}</strong>
