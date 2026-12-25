@@ -894,6 +894,30 @@ div[data-testid="stChatInput"] textarea {
 .stApp:has(.nx-home) [data-testid="stBottom"] > div { background: transparent !important; }
 .stApp:has(.nx-home) [data-testid="stChatInput"] { max-width: 640px; margin: 0 auto; }
 @media (max-width: 600px) { .stApp:has(.nx-home) [data-testid="stBottom"] { top: 310px; } }
+
+/* Decorative animation under the home chat box */
+.nx-deco { position: relative; height: 230px; margin-top: 118px; pointer-events: none; overflow: visible; }
+.nx-glow { position: absolute; left: 50%; top: 48%; width: 280px; height: 280px; transform: translate(-50%,-50%);
+    border-radius: 50%; background: radial-gradient(circle, rgba(143,92,255,.38), rgba(214,70,185,.14) 45%, transparent 70%);
+    animation: nx-pulse 4s ease-in-out infinite; }
+.nx-ring { position: absolute; left: 50%; top: 48%; border-radius: 50%; border: 1px solid rgba(190,160,255,.28); transform: translate(-50%,-50%); }
+.nx-ring-a { width: 190px; height: 190px; animation: nx-ping 5s ease-out infinite; }
+.nx-ring-b { width: 190px; height: 190px; animation: nx-ping 5s ease-out 2.5s infinite; }
+.nx-em { position: absolute; font-size: 30px; filter: drop-shadow(0 6px 14px rgba(140,90,255,.55)); animation: nx-float 5s ease-in-out infinite; }
+.nx-em.e1 { left: 50%; top: 18%; margin-left: -14px; font-size: 38px; animation-delay: 0s; }
+.nx-em.e2 { left: 30%; top: 34%; animation-delay: -1s; }
+.nx-em.e3 { left: 66%; top: 34%; animation-delay: -2s; }
+.nx-em.e4 { left: 18%; top: 56%; animation-delay: -3s; }
+.nx-em.e5 { left: 78%; top: 58%; animation-delay: -1.5s; }
+.nx-em.e6 { left: 40%; top: 58%; font-size: 36px; animation-delay: -2.5s; }
+.nx-em.e7 { left: 58%; top: 62%; animation-delay: -.5s; }
+.nx-tagline { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; color: rgba(255,255,255,.55);
+    font-size: 12px; letter-spacing: .22em; text-transform: uppercase; animation: nx-fade 3.5s ease-in-out infinite; }
+@keyframes nx-float { 0%,100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-16px) rotate(6deg); } }
+@keyframes nx-pulse { 0%,100% { opacity: .6; transform: translate(-50%,-50%) scale(.92); } 50% { opacity: 1; transform: translate(-50%,-50%) scale(1.08); } }
+@keyframes nx-ping { 0% { opacity: .9; transform: translate(-50%,-50%) scale(.5); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.7); } }
+@keyframes nx-fade { 0%,100% { opacity: .35; } 50% { opacity: .85; } }
+@media (max-width: 600px) { .nx-deco { margin-top: 190px; height: 200px; } .nx-em.e2 { left: 22%; } .nx-em.e5 { left: 74%; } }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1958,6 +1982,16 @@ if not chat["messages"] and not incoming:
                 <strong>{html.escape(welcome)}</strong>
                 <small>Ask in English, Hindi, Hinglish—or share a coding or writing task.</small>
             </div>
+        </div>
+        <div class="nx-deco" aria-hidden="true">
+            <div class="nx-glow"></div>
+            <div class="nx-ring nx-ring-a"></div>
+            <div class="nx-ring nx-ring-b"></div>
+            <span class="nx-em e1">💡</span><span class="nx-em e2">✍️</span>
+            <span class="nx-em e3">💻</span><span class="nx-em e4">🎨</span>
+            <span class="nx-em e5">📚</span><span class="nx-em e6">🚀</span>
+            <span class="nx-em e7">🌍</span>
+            <div class="nx-tagline">Learn · Create · Build · Explore</div>
         </div>
         """,
         unsafe_allow_html=True,
