@@ -880,6 +880,11 @@ div[data-testid="stChatInput"] textarea {
     0% { opacity: 1; transform: none; visibility: visible; }
     100% { opacity: 0; transform: rotateX(-80deg) scale(1.25); visibility: hidden; pointer-events: none; }
 }
+
+/* Welcome text: no box, centered */
+.welcome-card { display: block !important; text-align: center !important; background: none !important; border: 0 !important; box-shadow: none !important; padding: 36px 0 12px !important; margin: 0 !important; }
+.welcome-card strong { display: block !important; font-size: clamp(1.2rem, 3.4vw, 1.7rem) !important; }
+.welcome-card small { display: block !important; margin-top: 8px !important; font-size: 13px !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1939,23 +1944,14 @@ if not chat["messages"] and not incoming:
     st.markdown(
         f"""
         <div class="welcome-card">
-            <div class="welcome-icon">🤖</div>
             <div>
                 <strong>{html.escape(welcome)}</strong>
                 <small>Ask in English, Hindi, Hinglish—or share a coding or writing task.</small>
             </div>
         </div>
-        <div class="prompt-heading">Try a starting point</div>
         """,
         unsafe_allow_html=True,
     )
-
-    prompt_cols = st.columns(2)
-    for i, (label, starter_text) in enumerate(STARTERS):
-        with prompt_cols[i % 2]:
-            if st.button(label, key=f"prompt_{i}", use_container_width=True):
-                st.session_state.pending = starter_text
-                st.rerun()
 
 
 for m in chat["messages"]:
