@@ -30,7 +30,7 @@ st.set_page_config(
     page_title="Nexora AI",
     page_icon="✨",
     layout="wide",
-    initial_sidebar_state="collapsed",
+    initial_sidebar_state="auto",
 )
 
 
@@ -111,414 +111,727 @@ CAREER_PROMPTS = {
 
 
 STARTERS = [
-    ("💡 Explain AI simply", "Explain machine learning with real-world examples."),
-    ("✉️ Write an email", "Write a professional email asking my manager for a day off."),
-    ("💻 Explain code", "Explain what a Python list comprehension does, with examples."),
-    ("🗓️ Plan my week", "Help me plan a productive week with time for work, learning and rest."),
+    ("💡  Explain AI simply", "Explain artificial intelligence simply with a real-world example."),
+    ("✉️  Help me write an email", "Help me write a clear, professional email."),
+    ("💻  Explain some code", "Help me understand a piece of code step by step."),
+    ("🗓️  Plan my week", "Help me make a balanced and realistic plan for my week."),
 ]
 
 
 st.markdown("""
 <style>
-/* ---- Base App Background & Hide Default Streamlit Chrome ---- */
-.stApp {
-  background: radial-gradient(ellipse at 50% -10%, #1c1347 0%, #0b0b13 50%, #090910 100%);
-  color: #f3f4f6;
+:root {
+    --bg: #080912;
+    --panel: rgba(19, 22, 37, 0.84);
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #f5f6ff;
+    --muted: #a4aec5;
+    --violet: #8455ff;
+    --pink: #e13da9;
+    --cyan: #6be5f2;
 }
+
+.stApp {
+    color: var(--text);
+    background:
+        radial-gradient(ellipse at 69% 16%, rgba(94, 57, 205, 0.20), transparent 35%),
+        radial-gradient(ellipse at 24% 78%, rgba(36, 99, 183, 0.11), transparent 32%),
+        linear-gradient(rgba(123, 139, 255, 0.027) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(123, 139, 255, 0.027) 1px, transparent 1px),
+        var(--bg);
+    background-size: auto, auto, 54px 54px, 54px 54px, auto;
+}
+
+[data-testid="stAppViewContainer"] {
+    background: transparent;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+#MainMenu,
+footer {
+    visibility: hidden;
+}
+
+.block-container {
+    max-width: 1450px;
+    padding-top: 1rem;
+    padding-bottom: 5rem;
+}
+
+section[data-testid="stSidebar"] {
+    min-width: 285px;
+    max-width: 285px;
+    border-right: 1px solid rgba(255, 255, 255, 0.085);
+    background:
+        radial-gradient(ellipse at 10% 0%, rgba(113, 62, 219, 0.15), transparent 36%),
+        linear-gradient(180deg, #0d0d18, #090a12);
+}
+
+section[data-testid="stSidebar"] > div {
+    padding-top: 1.15rem;
+}
+
+/* Streamlit buttons */
+div[data-testid="stButton"] > button {
+    min-height: 42px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    color: #edf0ff;
+    font-weight: 650;
+    transition: 180ms ease;
+}
+
+div[data-testid="stButton"] > button:hover {
+    transform: translateY(-2px);
+    border-color: rgba(160, 127, 255, 0.42);
+    background: rgba(125, 91, 255, 0.12);
+    color: #fff;
+}
+
+div[data-testid="stButton"] > button[kind="primary"],
+div[data-testid="stButton"] > button[data-testid="stBaseButton-primary"] {
+    border: 0;
+    background: linear-gradient(110deg, #713eff, #a23bef 57%, #d82ba8);
+    color: white;
+    box-shadow: 0 9px 26px rgba(133, 61, 255, 0.27);
+}
+
+section[data-testid="stSidebar"] div[data-testid="stButton"] > button {
+    justify-content: flex-start;
+    text-align: left;
+}
+
+/* Sidebar brand and panels */
+.side-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 3px 2px 21px;
+}
+
+.side-brand-icon {
+    display: grid;
+    width: 42px;
+    height: 42px;
+    place-items: center;
+    border: 1px solid rgba(255,255,255,.2);
+    border-radius: 14px;
+    background: linear-gradient(145deg, #7759ff, #d235b8);
+    box-shadow: 0 7px 24px rgba(145, 69, 255, .3);
+    color: white;
+    font-size: 22px;
+}
+
+.side-brand-title {
+    color: #f7f7ff;
+    font-size: 17px;
+    font-weight: 850;
+    letter-spacing: .07em;
+    line-height: 1.1;
+}
+
+.side-brand-title span {
+    color: #68dcf5;
+}
+
+.side-brand-title small {
+    display: block;
+    margin-top: 5px;
+    color: #8993ad;
+    font-size: 8px;
+    letter-spacing: .18em;
+}
+
+.side-label {
+    margin: 12px 0 7px;
+    color: #7e89a5;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+}
+
+.side-author {
+    margin: 14px 0;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: linear-gradient(140deg, rgba(122, 80, 255, .12), rgba(255,255,255,.025));
+}
+
+.side-author strong {
+    display: block;
+    color: #f5f2ff;
+    font-size: 12px;
+}
+
+.side-author span {
+    color: #9da8c2;
+    font-size: 10px;
+}
+
+.saved-empty {
+    margin: 8px 0 12px;
+    padding: 15px 10px;
+    border: 1px dashed rgba(255,255,255,.13);
+    border-radius: 13px;
+    color: #8390ad;
+    font-size: 11px;
+    text-align: center;
+}
+
+.mode-box {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: rgba(255,255,255,.035);
+}
+
+.mode-row,
+.quota-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    color: #aeb8ce;
+    font-size: 10px;
+}
+
+.mode-pill {
+    padding: 5px 9px;
+    border: 1px solid rgba(175, 132, 255, .37);
+    border-radius: 999px;
+    background: rgba(126, 81, 255, .15);
+    color: #d8c4ff;
+    font-size: 9px;
+    font-weight: 750;
+    white-space: nowrap;
+}
+
+.quota-row {
+    margin-top: 13px;
+}
+
+.quota-row b {
+    color: #e8eaff;
+}
+
+.quota-track {
+    height: 5px;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: rgba(255,255,255,.09);
+}
+
+.quota-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #7b55ff, #dc42b2);
+}
+
+/* Main header */
+.main-brand {
+    display: flex;
+    min-height: 48px;
+    align-items: center;
+    gap: 10px;
+    color: #f5f6ff;
+}
+
+.main-brand-icon {
+    font-size: 21px;
+    filter: drop-shadow(0 0 9px rgba(255, 186, 91, .45));
+}
+
+.main-brand strong {
+    display: block;
+    font-size: 14px;
+    line-height: 1.1;
+}
+
+.main-brand small {
+    display: block;
+    margin-top: 4px;
+    color: #8993aa;
+    font-size: 8px;
+    letter-spacing: .13em;
+}
+
+/* Hero */
+.hero-panel {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.05fr .95fr;
+    min-height: 355px;
+    align-items: center;
+    gap: 18px;
+    margin: 14px 0 19px;
+    padding: 28px clamp(22px, 4vw, 46px);
+    overflow: hidden;
+    transform-style: preserve-3d;
+    border: 1px solid rgba(194, 171, 255, .19);
+    border-radius: 27px;
+    background:
+        radial-gradient(ellipse at 74% 50%, rgba(185, 57, 206, .25), transparent 34%),
+        radial-gradient(ellipse at 8% 90%, rgba(71, 83, 255, .20), transparent 40%),
+        linear-gradient(112deg, rgba(91, 57, 231, .94), rgba(123, 48, 222, .92) 52%, rgba(195, 47, 174, .91));
+    box-shadow:
+        0 24px 65px rgba(91, 44, 196, .22),
+        inset 0 1px 0 rgba(255,255,255,.2);
+    transition: box-shadow .3s ease;
+}
+
+.hero-panel:hover {
+    box-shadow:
+        0 30px 78px rgba(108, 54, 225, .32),
+        inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+.hero-panel::after {
+    position: absolute;
+    top: -110px;
+    right: 24%;
+    width: 260px;
+    height: 260px;
+    border: 1px solid rgba(255,255,255,.10);
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 24px rgba(255,255,255,.025),
+        0 0 0 50px rgba(255,255,255,.018);
+    content: "";
+    pointer-events: none;
+}
+
+.hero-copy {
+    position: relative;
+    z-index: 2;
+}
+
+.hero-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border: 1px solid rgba(255,255,255,.24);
+    border-radius: 999px;
+    background: rgba(255,255,255,.10);
+    color: #f1e9ff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+}
+
+.hero-copy h1 {
+    margin: 17px 0 12px;
+    color: #fff;
+    font-size: clamp(2.3rem, 4.7vw, 4.25rem);
+    font-weight: 850;
+    letter-spacing: -.065em;
+    line-height: .99;
+}
+
+.hero-copy h1 span {
+    color: #e7d6ff;
+    text-shadow: 0 6px 28px rgba(255,255,255,.14);
+}
+
+.hero-copy p {
+    max-width: 510px;
+    margin: 0;
+    color: rgba(255,255,255,.82);
+    font-size: 13px;
+    line-height: 1.75;
+}
+
+.hero-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 19px;
+}
+
+.hero-chips span {
+    padding: 6px 9px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: 999px;
+    background: rgba(255,255,255,.09);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 650;
+}
+
+/* 3D AI orb */
+.orb-stage {
+    position: relative;
+    min-height: 285px;
+    perspective: 850px;
+    transform-style: preserve-3d;
+}
+
+.orb-halo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 205px;
+    height: 205px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(187, 139, 255, .42);
+    filter: blur(48px);
+}
+
+.orb-ring {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 220px;
+    height: 220px;
+    border: 1px solid rgba(255,255,255,.37);
+    border-radius: 50%;
+    box-shadow: 0 0 18px rgba(255,255,255,.10);
+}
+
+.orb-ring--one {
+    animation: orbit-one 11s linear infinite;
+}
+
+.orb-ring--two {
+    width: 260px;
+    height: 260px;
+    border-color: rgba(154, 237, 255, .34);
+    animation: orbit-two 14s linear infinite;
+}
+
+.orb-core {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    width: 132px;
+    height: 132px;
+    place-items: center;
+    transform: translate(-50%, -50%) translateZ(22px);
+    border: 1px solid rgba(255,255,255,.48);
+    border-radius: 42% 58% 55% 45% / 45% 42% 58% 55%;
+    background:
+        radial-gradient(circle at 30% 25%, rgba(255,255,255,.95), transparent 8%),
+        radial-gradient(circle at 33% 27%, #ffdeff, transparent 28%),
+        radial-gradient(circle at 70% 70%, #905bff, transparent 39%),
+        linear-gradient(145deg, #67e6f5, #9671ff 45%, #ed5cc9);
+    box-shadow:
+        0 0 32px rgba(210, 151, 255, .7),
+        0 0 85px rgba(129, 111, 255, .48),
+        inset -12px -15px 25px rgba(53, 25, 136, .24),
+        inset 8px 8px 20px rgba(255,255,255,.38);
+    animation: orb-float 4.5s ease-in-out infinite;
+    transition: transform .35s ease;
+}
+
+.hero-panel:hover .orb-core {
+    transform: translate(-50%, -50%) translateZ(42px) scale(1.06);
+}
+
+.orb-core span {
+    color: #fff;
+    font-size: 42px;
+    text-shadow: 0 0 24px rgba(255,255,255,.9);
+}
+
+.orb-tag {
+    position: absolute;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 11px;
+    border: 1px solid rgba(255,255,255,.23);
+    border-radius: 13px;
+    background: rgba(33, 24, 73, .56);
+    box-shadow: 0 12px 28px rgba(39, 15, 104, .22);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 700;
+    backdrop-filter: blur(12px);
+    animation: tag-float 4.5s ease-in-out infinite;
+}
+
+.orb-tag small {
+    display: block;
+    margin-top: 2px;
+    color: rgba(255,255,255,.72);
+    font-size: 8px;
+    font-weight: 500;
+}
+
+.orb-tag--top {
+    top: 18px;
+    right: 3px;
+}
+
+.orb-tag--bottom {
+    bottom: 20px;
+    left: 2px;
+    animation-delay: -2s;
+}
+
+.orb-sparkle {
+    position: absolute;
+    color: #fff3c4;
+    font-size: 20px;
+    text-shadow: 0 0 14px white;
+    animation: sparkle 3s ease-in-out infinite;
+}
+
+.orb-sparkle--one {
+    top: 27px;
+    left: 21%;
+}
+
+.orb-sparkle--two {
+    right: 18%;
+    bottom: 25px;
+    color: #c9faff;
+    animation-delay: -1.5s;
+}
+
+@keyframes orbit-one {
+    from { transform: translate(-50%, -50%) rotateX(68deg) rotateZ(0deg); }
+    to   { transform: translate(-50%, -50%) rotateX(68deg) rotateZ(360deg); }
+}
+
+@keyframes orbit-two {
+    from { transform: translate(-50%, -50%) rotateY(68deg) rotateZ(0deg); }
+    to   { transform: translate(-50%, -50%) rotateY(68deg) rotateZ(-360deg); }
+}
+
+@keyframes orb-float {
+    0%, 100% { margin-top: 0; }
+    50% { margin-top: -9px; }
+}
+
+@keyframes tag-float {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -7px; }
+}
+
+@keyframes sparkle {
+    0%, 100% { opacity: .55; scale: .88; }
+    50% { opacity: 1; scale: 1.15; }
+}
+
+/* Welcome message and prompt cards */
+.welcome-card {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin: 16px 0 22px;
+    padding: 15px 17px;
+    border: 1px solid var(--line);
+    border-radius: 17px;
+    background: linear-gradient(110deg, rgba(27, 29, 46, .86), rgba(17, 18, 29, .82));
+    box-shadow: 0 12px 30px rgba(0,0,0,.13);
+}
+
+.welcome-icon {
+    display: grid;
+    width: 39px;
+    height: 39px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #7b54ff, #d13ab4);
+    box-shadow: 0 6px 20px rgba(145, 65, 255, .34);
+    font-size: 19px;
+}
+
+.welcome-card strong {
+    display: block;
+    color: #f4f2ff;
+    font-size: 12px;
+}
+
+.welcome-card small {
+    display: block;
+    margin-top: 3px;
+    color: #9da8c1;
+    font-size: 10px;
+}
+
+.prompt-heading {
+    margin: 19px 0 7px;
+    color: #f0effa;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+div[class*="st-key-prompt_"] div[data-testid="stButton"] > button {
+    min-height: 60px;
+    justify-content: flex-start;
+    padding: 10px 15px;
+    border: 1px solid rgba(255,255,255,.085);
+    border-radius: 15px;
+    background: linear-gradient(145deg, rgba(25, 26, 39, .92), rgba(17, 18, 28, .92));
+    text-align: left;
+    white-space: normal;
+}
+
+div[class*="st-key-prompt_"] div[data-testid="stButton"] > button:hover {
+    border-color: rgba(163, 120, 255, .46);
+    background: linear-gradient(145deg, rgba(82, 53, 148, .32), rgba(28, 25, 48, .96));
+}
+
+/* Chat transcript and input */
+div[data-testid="stChatMessage"] {
+    margin: 9px 0;
+    padding: 13px 15px;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 16px;
+    background: rgba(21, 23, 37, .72);
+}
+
+div[data-testid="stChatInput"] {
+    border: 1px solid rgba(170, 143, 255, .27);
+    border-radius: 17px;
+    background: rgba(20, 19, 35, .96);
+    box-shadow: 0 12px 38px rgba(0,0,0,.3);
+}
+
+div[data-testid="stChatInput"] textarea {
+    color: #f4f3ff;
+}
+
+.info-panel {
+    margin-top: 25px;
+    padding: 28px;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    background: var(--panel);
+    color: var(--muted);
+}
+
+.info-panel h1 {
+    color: var(--text);
+}
+
+@media (max-width: 850px) {
+    .hero-panel {
+        grid-template-columns: 1fr;
+        padding: 27px 23px 10px;
+    }
+
+    .orb-stage {
+        min-height: 260px;
+    }
+
+    .hero-copy h1 {
+        font-size: clamp(2.6rem, 10vw, 4rem);
+    }
+
+    section[data-testid="stSidebar"] {
+        min-width: 250px;
+        max-width: 250px;
+    }
+}
+
+@media (max-width: 520px) {
+    .block-container {
+        padding: .65rem .8rem 4rem;
+    }
+
+    .hero-panel {
+        border-radius: 20px;
+    }
+
+    .orb-tag--top {
+        right: -2px;
+    }
+
+    .orb-tag--bottom {
+        left: -4px;
+    }
+
+    .orb-core {
+        width: 112px;
+        height: 112px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+/* ---- Extras for the real app (kept from the previous version) ---- */
 [data-testid="stToolbarActions"],
 [data-testid="stMainMenu"],
 [data-testid="stAppDeployButton"],
-[data-testid="stDecoration"],
-#MainMenu,
-footer {
-  display: none !important;
-}
-
-/* ---- Top Sticky Navbar ---- */
-[data-testid="stHeader"] {
-  background: rgba(12, 12, 22, 0.92) !important;
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  height: 58px !important;
-  z-index: 999 !important;
-}
-
-/* Center Brand Title inside Top Header */
-[data-testid="stHeader"]::before {
-  content: "✨ Nexora AI";
-  position: fixed;
-  top: 15px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.01em;
-  pointer-events: none;
-  z-index: 1000;
-}
-
-/* Style Sidebar Expand Button as "☰ Menu" */
-[data-testid="stExpandSidebarButton"],
-[data-testid="collapsedControl"] {
-  top: 10px !important;
-  left: 16px !important;
-  z-index: 1001 !important;
-}
-[data-testid="stExpandSidebarButton"] button,
-[data-testid="collapsedControl"] button {
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 10px !important;
-  padding: 6px 14px !important;
-  height: 36px !important;
-  width: auto !important;
-  color: #e5e7eb !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 8px !important;
-  transition: all 0.2s ease;
-}
-[data-testid="stExpandSidebarButton"] button:hover,
-[data-testid="collapsedControl"] button:hover {
-  border-color: #8b5cf6 !important;
-  background: rgba(139, 92, 246, 0.12) !important;
-}
-[data-testid="stExpandSidebarButton"] button::after,
-[data-testid="collapsedControl"] button::after {
-  content: "Menu";
-  font-size: 0.88rem;
-  font-weight: 500;
-  color: #e5e7eb;
-}
-
-/* Top-Right Fixed "New" Button */
-.st-key-top_new_btn {
-  position: fixed !important;
-  top: 10px !important;
-  right: 18px !important;
-  width: auto !important;
-  z-index: 1002 !important;
-}
-.st-key-top_new_btn button {
-  background: rgba(255, 255, 255, 0.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  border-radius: 10px !important;
-  padding: 5px 16px !important;
-  min-height: 36px !important;
-  height: 36px !important;
-  font-size: 0.88rem !important;
-  font-weight: 500 !important;
-  color: #e5e7eb !important;
-}
-.st-key-top_new_btn button:hover {
-  border-color: #8b5cf6 !important;
-  color: #ffffff !important;
-  transform: none !important;
-}
-
-/* ---- Main Container Spacing ---- */
-.block-container {
-  padding-top: 4.6rem !important;
-  padding-bottom: 7.5rem !important;
-  max-width: 960px !important;
-}
-
-/* ---- Top Pill Badges Row ---- */
-.badge-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 16px;
-  animation: rise 0.5s ease both;
-}
-.maker-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  font-size: 0.9rem;
-  color: #d1d5db;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(139, 92, 246, 0.42);
-}
-.maker-pill a {
-  color: #ffffff;
-  text-decoration: none;
-  font-weight: 600;
-}
-.maker-pill a:hover {
-  color: #c4b5fd;
-  text-decoration: underline;
-}
-.version-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  font-size: 0.82rem;
-  color: #a1a1b5;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-}
-
-/* ---- Hero Banner ---- */
-.hero {
-  background: linear-gradient(115deg, #5d47f7 0%, #8638f7 48%, #c342bd 100%);
-  border-radius: 20px;
-  padding: 32px 36px;
-  color: #ffffff;
-  margin-bottom: 18px;
-  box-shadow: 0 12px 36px rgba(124, 58, 237, 0.3);
-  animation: rise 0.55s ease both;
-}
-.hero h1 {
-  margin: 0;
-  padding: 0;
-  font-size: 2.3rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: -0.02em;
-}
-.hero p {
-  margin: 10px 0 0;
-  opacity: 0.95;
-  font-size: 1.05rem;
-  color: #f5f3ff;
-}
-
-/* ---- Intro Subtitle Paragraph ---- */
-.intro-desc {
-  font-size: 0.96rem;
-  line-height: 1.6;
-  color: #a1a1b5;
-  margin: 0 0 20px 0;
-}
-
-@keyframes rise {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: none; }
-}
-
-/* ---- Chat Messages & Gradient Assistant Avatar ---- */
-[data-testid="stChatMessage"] {
-  background: rgba(255, 255, 255, 0.03) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 16px !important;
-  padding: 16px 20px !important;
-  margin-bottom: 14px !important;
-  animation: rise 0.4s ease both;
-}
-[data-testid="stChatMessageAvatarAssistant"] {
-  background: linear-gradient(135deg, #6366f1 0%, #9333ea 55%, #ec4899 100%) !important;
-  border-radius: 10px !important;
-  width: 36px !important;
-  height: 36px !important;
-  color: #fde047 !important;
-  box-shadow: 0 4px 12px rgba(147, 51, 234, 0.35);
-}
-[data-testid="stChatMessageAvatarUser"] {
-  background: rgba(139, 92, 246, 0.25) !important;
-  border: 1px solid rgba(167, 139, 250, 0.4) !important;
-  border-radius: 10px !important;
-  width: 36px !important;
-  height: 36px !important;
-}
-
-/* ---- Starter Prompt Cards (Left-Aligned 2x2 Grid) ---- */
-.starters-label {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: #f3f4f6;
-  margin: 8px 0 10px 0;
-}
-.stButton > button {
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  color: #e5e7eb;
-  transition: all 0.2s ease;
-}
-.stButton > button:hover {
-  border-color: #8b5cf6;
-  color: #ffffff;
-  background: rgba(139, 92, 246, 0.1);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.25);
-}
-div[class*="st-key-start"] button {
-  justify-content: flex-start !important;
-  text-align: left !important;
-  padding: 14px 18px !important;
-  min-height: 52px !important;
-  font-size: 0.94rem !important;
-  font-weight: 500 !important;
-}
-div[class*="st-key-start"] button p {
-  text-align: left !important;
-  width: 100%;
-}
-
-/* ---- Tables inside Chat ---- */
-[data-testid="stChatMessage"] table {
-  border-collapse: collapse;
-  width: 100%;
-  margin: 0.5rem 0;
-}
-[data-testid="stChatMessage"] th,
-[data-testid="stChatMessage"] td {
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  padding: 6px 10px;
-  text-align: left;
-}
-[data-testid="stChatMessage"] th {
-  background: rgba(124, 58, 237, 0.25);
-}
-
-/* ---- Sidebar Drawer Styling ---- */
-section[data-testid="stSidebar"] {
-  background: #0c0c16 !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
-}
-section[data-testid="stSidebar"] .block-container {
-  padding-top: 1.2rem !important;
-  padding-bottom: 2rem !important;
-}
-.sb-brand {
-  font-size: 1.15rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin: 0;
-  line-height: 1.2;
-}
-.sb-sub {
-  font-size: 0.82rem;
-  color: #8e8ea8;
-  margin: 3px 0 14px 0;
+[data-testid="stDecoration"] {
+    display: none !important;
 }
 .sb-card {
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 12px 14px;
-  margin-bottom: 12px;
+    margin: 10px 0 12px;
+    padding: 13px 14px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: rgba(255, 255, 255, .035);
+    color: #e5e7eb;
+    font-size: 12px;
 }
 .sb-card-note {
-  font-size: 0.78rem;
-  line-height: 1.45;
-  color: #8e8ea8;
-  margin-top: 8px;
-}
-.st-key-sb_new_chat button {
-  background: linear-gradient(90deg, #6236f5 0%, #9b30ff 55%, #d6268c 100%) !important;
-  border: none !important;
-  color: #ffffff !important;
-  font-weight: 600 !important;
-  border-radius: 12px !important;
-  min-height: 44px !important;
-  box-shadow: 0 6px 20px rgba(139, 92, 246, 0.3);
-}
-.st-key-sb_new_chat button:hover {
-  opacity: 0.94;
-  transform: translateY(-1px) !important;
-}
-.sb-section-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: #8e8ea8;
-  text-transform: uppercase;
-  margin: 14px 0 8px 0;
-}
-.sb-empty-chats {
-  border: 1px dashed rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
-  padding: 12px;
-  text-align: center;
-  font-size: 0.84rem;
-  color: #7c7c96;
-  margin-bottom: 8px;
-}
-.sb-mode-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.sb-mode-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #f3f4f6;
-}
-.sb-mode-pill {
-  background: rgba(139, 92, 246, 0.22);
-  border: 1px solid rgba(167, 139, 250, 0.35);
-  color: #c4b5fd;
-  font-size: 0.76rem;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 999px;
-}
-.sb-quota-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.8rem;
-  color: #9ca3af;
-  margin-bottom: 6px;
-}
-.sb-quota-bar {
-  width: 100%;
-  height: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
-  overflow: hidden;
-}
-.sb-quota-fill {
-  height: 100%;
-  background: linear-gradient(90deg, #6366f1, #a855f7);
-  border-radius: 999px;
+    margin-top: 8px;
+    color: #8e98b3;
+    font-size: 11px;
+    line-height: 1.45;
 }
 section[data-testid="stSidebar"] [data-testid="stExpander"] {
-  background: rgba(255, 255, 255, 0.02) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  border-radius: 12px !important;
-  margin-bottom: 8px !important;
+    margin-bottom: 8px !important;
+    border: 1px solid var(--line) !important;
+    border-radius: 12px !important;
+    background: rgba(255, 255, 255, .03) !important;
 }
 section[data-testid="stSidebar"] [data-testid="stExpander"] summary {
-  font-weight: 600 !important;
-  font-size: 0.9rem !important;
-  color: #f3f4f6 !important;
+    color: #f3f4f6 !important;
+    font-size: .88rem !important;
+    font-weight: 650 !important;
 }
-
-/* ---- Bottom Docked Input Bar (Camera + Paperclip + Input + Send) ---- */
 [data-testid="stBottom"] {
-  background: linear-gradient(to top, #090910 75%, transparent) !important;
-  padding-bottom: 14px !important;
+    padding-bottom: 12px !important;
+    background: linear-gradient(to top, #080912 72%, transparent) !important;
 }
 [data-testid="stBottom"] > div {
-  max-width: 960px !important;
-  margin: 0 auto !important;
+    background: transparent !important;
 }
-[data-testid="stChatInput"] {
-  background: #13131f !important;
-  border: 1px solid rgba(255, 255, 255, 0.11) !important;
-  border-radius: 18px !important;
-  padding: 6px 8px !important;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+.mode-box {
+    margin-bottom: 14px;
 }
-[data-testid="stChatInput"]:focus-within {
-  border-color: rgba(139, 92, 246, 0.65) !important;
+.block-container {
+    padding-bottom: 7.5rem !important;
+}
+div[data-testid="stChatInput"] > div,
+div[data-testid="stChatInput"] textarea {
+    background: transparent !important;
+}
+.sb-card-note {
+    margin-bottom: 12px;
 }
 [data-testid="stChatInputSubmitButton"] {
-  background: linear-gradient(135deg, #5d47f7, #8b3dff) !important;
-  border-radius: 12px !important;
-  color: #ffffff !important;
-  width: 40px !important;
-  height: 40px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(110deg, #713eff, #a23bef 57%, #d82ba8) !important;
+    color: #ffffff !important;
 }
 </style>
 """, unsafe_allow_html=True)
@@ -1275,15 +1588,15 @@ if email and (
 syllabus = ""
 
 
-# ---- Top-Right "New" Button (docked into the sticky top bar via CSS) ----
-st.button("New", key="top_new_btn", on_click=start_new_chat)
-
-
 # ---- Sidebar Drawer ----
 with st.sidebar:
     st.markdown(
-        '<p class="sb-brand">✨ Nexora AI</p>'
-        '<p class="sb-sub">Built by Daksh Dhyani</p>',
+        """
+        <div class="side-author">
+            <strong>✨ Nexora AI</strong>
+            <span>Built by Daksh Dhyani</span>
+        </div>
+        """,
         unsafe_allow_html=True,
     )
 
@@ -1301,7 +1614,6 @@ with st.sidebar:
             use_container_width=True,
         )
     else:
-        st.markdown('<div class="sb-card">', unsafe_allow_html=True)
         if auth_configured():
             st.button(
                 "↪ Sign in / Save chats",
@@ -1316,22 +1628,24 @@ with st.sidebar:
             )
         st.markdown(
             '<div class="sb-card-note">Optional. Saves your chats across '
-            "devices and raises your daily limit.</div></div>",
+            "devices and raises your daily limit.</div>",
             unsafe_allow_html=True,
         )
 
     st.button(
-        "➕ New chat",
+        "＋  New chat",
         key="sb_new_chat",
+        type="primary",
         on_click=start_new_chat,
         use_container_width=True,
     )
 
-    st.markdown('<div class="sb-section-label">YOUR CHATS</div>', unsafe_allow_html=True)
+    st.markdown('<div class="side-label">Your chats</div>', unsafe_allow_html=True)
     has_any_chat = any(c["messages"] or c["db_id"] for c in st.session_state.chats)
     if not has_any_chat:
         st.markdown(
-            '<div class="sb-empty-chats">No saved chats yet</div>',
+            '<div class="saved-empty">No saved chats yet<br>'
+            "<span>Start a conversation to begin</span></div>",
             unsafe_allow_html=True,
         )
     else:
@@ -1378,18 +1692,18 @@ with st.sidebar:
 
     st.markdown(
         f"""
-        <div class="sb-card" style="margin-top: 12px;">
-          <div class="sb-mode-row">
-            <span class="sb-mode-title">Mode:</span>
-            <span class="sb-mode-pill">{mode_text}</span>
-          </div>
-          <div class="sb-quota-row">
-            <span>{quota_label}</span>
-            <span><strong>{quota_used}/{quota_max}</strong></span>
-          </div>
-          <div class="sb-quota-bar">
-            <div class="sb-quota-fill" style="width: {quota_pct}%;"></div>
-          </div>
+        <div class="mode-box">
+            <div class="mode-row">
+                <strong>Mode</strong>
+                <span class="mode-pill">{html.escape(mode_text)}</span>
+            </div>
+            <div class="quota-row">
+                <span>{html.escape(quota_label)}</span>
+                <b>{quota_used}/{quota_max}</b>
+            </div>
+            <div class="quota-track">
+                <span style="width:{quota_pct}%"></span>
+            </div>
         </div>
         """,
         unsafe_allow_html=True,
@@ -1520,49 +1834,111 @@ with st.sidebar:
     )
 
 
-# ---- Main Page ----
-st.markdown(
-    """
-    <div class="badge-row">
-      <div class="maker-pill">✨ Made by <a href="https://github.com/Daksh-Dhyani" target="_blank" rel="noopener">Daksh Dhyani</a></div>
-      <div class="version-pill">🔧 v2.0 Bug Fixes &amp; Upgrades</div>
-    </div>
-    <div class="hero">
-      <h1>✨ Nexora AI</h1>
-      <p>Ask me anything: study, work, coding, writing, ideas and more.</p>
-    </div>
-    <p class="intro-desc">
-      A free AI assistant for everyone: students, professionals and curious people.
-      Ask about almost any subject and get help with learning, work, coding,
-      writing and everyday problems.
-    </p>
-    """,
-    unsafe_allow_html=True,
+# ---- Chat input (docked at the bottom by Streamlit) ----
+typed = st.chat_input(
+    "Ask me anything (supports English, Hindi, Hinglish, code, files, photos)...",
+    accept_file="multiple",
+    file_type=ATTACH_TYPES,
 )
+typed_text = typed.text if typed else ""
+typed_files = list(typed.files) if typed else []
+incoming = bool(typed) or "pending" in st.session_state
 
 
-if not chat["messages"]:
-    with st.chat_message("assistant"):
-        st.write(welcome)
+# ---- Main Page ----
+header_left, header_right = st.columns([7, 1.25], vertical_alignment="center")
+with header_left:
+    st.markdown(
+        """
+        <div class="main-brand">
+            <span class="main-brand-icon">✨</span>
+            <div>
+                <strong>Nexora AI</strong>
+                <small>THINK · CREATE · DISCOVER</small>
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+with header_right:
+    st.button(
+        "＋ New",
+        key="top_new_chat",
+        on_click=start_new_chat,
+        use_container_width=True,
+    )
+
+
+if not chat["messages"] and not incoming:
+    st.markdown(
+        """
+        <section class="hero-panel">
+            <div class="hero-copy">
+                <div class="hero-kicker">✦ Your ideas, upgraded</div>
+                <h1>Think bigger.<br><span>Go Nexora.</span></h1>
+                <p>
+                    Your AI companion for learning, writing, coding, brainstorming,
+                    and all the questions in between. Just ask—and get moving.
+                </p>
+                <div class="hero-chips">
+                    <span>🧠 Learn anything</span>
+                    <span>✍️ Write with ease</span>
+                    <span>💻 Build and code</span>
+                </div>
+            </div>
+            <div class="orb-stage" aria-hidden="true">
+                <div class="orb-halo"></div>
+                <div class="orb-ring orb-ring--one"></div>
+                <div class="orb-ring orb-ring--two"></div>
+                <div class="orb-core"><span>✦</span></div>
+                <div class="orb-tag orb-tag--top">
+                    💡
+                    <div>Fresh ideas<small>Ready to explore</small></div>
+                </div>
+                <div class="orb-tag orb-tag--bottom">
+                    ⚡
+                    <div>AI copilot<small>Always in your corner</small></div>
+                </div>
+                <span class="orb-sparkle orb-sparkle--one">✧</span>
+                <span class="orb-sparkle orb-sparkle--two">✦</span>
+            </div>
+        </section>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    st.markdown(
+        f"""
+        <div class="welcome-card">
+            <div class="welcome-icon">🤖</div>
+            <div>
+                <strong>{html.escape(welcome)}</strong>
+                <small>Ask in English, Hindi, Hinglish—or share a coding or writing task.</small>
+            </div>
+        </div>
+        <div class="prompt-heading">Try a starting point</div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    prompt_cols = st.columns(2)
+    for i, (label, starter_text) in enumerate(STARTERS):
+        with prompt_cols[i % 2]:
+            if st.button(label, key=f"prompt_{i}", use_container_width=True):
+                st.session_state.pending = starter_text
+                st.rerun()
 
 
 for m in chat["messages"]:
-    with st.chat_message(m["role"]):
+    with st.chat_message(
+        m["role"], avatar="🧑" if m["role"] == "user" else "✨"
+    ):
         st.write(m["content"])
         show_extras(m)
         if m.get("source"):
             st.caption(m["source"])
         if m["role"] == "assistant":
             copy_popover(m["content"])
-
-
-if not chat["messages"] and "pending" not in st.session_state:
-    st.markdown('<p class="starters-label">Try one of these:</p>', unsafe_allow_html=True)
-    cols = st.columns(2)
-    for i, (label, starter_text) in enumerate(STARTERS):
-        if cols[i % 2].button(label, key=f"start{i}", use_container_width=True):
-            st.session_state.pending = starter_text
-            st.rerun()
 
 
 # ---- Camera button (sits right next to the "+" attach button) ----
@@ -1659,6 +2035,25 @@ CAMERA_JS = r"""
 })();
 
 (function () {
+  /* Streamlit scrolls chat apps to the bottom on load. On the home screen
+     (hero visible, no messages) put the page back at the top. */
+  var P = window.parent, D = P.document, last = null;
+  function topIfNewHero() {
+    var hero = D.querySelector(".hero-panel");
+    if (!hero || hero === last) return;
+    last = hero;
+    var c = D.querySelector('[data-testid="stAppScrollToBottomContainer"]') ||
+            D.querySelector('[data-testid="stMain"]');
+    if (!c) return;
+    [0, 150, 500, 1100].forEach(function (ms) {
+      P.setTimeout(function () { c.scrollTop = 0; }, ms);
+    });
+  }
+  if (P.__nxTopTimer) P.clearInterval(P.__nxTopTimer);
+  P.__nxTopTimer = P.setInterval(topIfNewHero, 300);
+})();
+
+(function () {
   /* Remember the nickname in this browser so we never ask twice. */
   var C = __NICK_COOKIE__;
   if (!C || !C.value) return;
@@ -1721,13 +2116,6 @@ components.html(
     CAMERA_JS.replace("__NICK_COOKIE__", json.dumps(_cookie)), height=0
 )
 
-typed = st.chat_input(
-    "Ask me anything (supports English, Hindi, Hinglish, code, files, photos)...",
-    accept_file="multiple",
-    file_type=ATTACH_TYPES,
-)
-typed_text = typed.text if typed else ""
-typed_files = list(typed.files) if typed else []
 
 
 attachments = read_attachments(typed_files)
@@ -1748,7 +2136,7 @@ if question and clean_text(question):
     )
     if len(chat["messages"]) == 1:
         chat["title"] = make_title(question)
-    with st.chat_message("user"):
+    with st.chat_message("user", avatar="🧑"):
         st.write(question)
         for a in attachments:
             if a["mime"].startswith("image/"):
@@ -1756,7 +2144,7 @@ if question and clean_text(question):
             else:
                 st.caption("📎 " + a["name"])
 
-    with st.chat_message("assistant"):
+    with st.chat_message("assistant", avatar="✨"):
         answer, source = None, "answered by rules"
         extras = {}
         is_greeting = question.lower().strip(" !.?") in GREETINGS
