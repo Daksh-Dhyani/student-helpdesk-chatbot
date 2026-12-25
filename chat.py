@@ -833,6 +833,53 @@ div[data-testid="stChatInput"] textarea {
     background: linear-gradient(110deg, #713eff, #a23bef 57%, #d82ba8) !important;
     color: #ffffff !important;
 }
+
+/* Smaller hero orb */
+.hero-panel { min-height: 0 !important; padding-top: 24px !important; padding-bottom: 24px !important; margin: 10px 0 16px !important; }
+.orb-stage { min-height: 150px !important; }
+.orb-halo { width: 100px !important; height: 100px !important; filter: blur(30px) !important; }
+.orb-ring { width: 112px !important; height: 112px !important; }
+.orb-ring--two { width: 138px !important; height: 138px !important; }
+.orb-core { width: 68px !important; height: 68px !important; }
+.orb-core span { font-size: 24px !important; }
+.orb-tag, .orb-sparkle { display: none !important; }
+@media (max-width: 850px) { .orb-stage { min-height: 130px !important; } }
+
+/* Intro splash: logo + greeting for ~2.6s, then a 3D flip-away */
+.nx-splash {
+    position: fixed; inset: 0; z-index: 2147483000;
+    display: grid; place-items: center;
+    perspective: 1100px; overflow: hidden;
+    background:
+        radial-gradient(circle at 50% 42%, rgba(124, 77, 255, .35), transparent 38%),
+        radial-gradient(circle at 70% 75%, rgba(203, 61, 178, .22), transparent 40%),
+        #080912;
+    transform-origin: 50% 0;
+    animation: nx-out .9s cubic-bezier(.6,.05,.3,1) 2.7s forwards;
+}
+.nx-splash-in { text-align: center; animation: nx-in .7s ease both; }
+.nx-logo {
+    position: relative; margin: 0 auto 18px;
+    width: 84px; height: 84px; display: grid; place-items: center;
+    border-radius: 42% 58% 55% 45% / 45% 42% 58% 55%;
+    border: 1px solid rgba(255,255,255,.45);
+    background:
+        radial-gradient(circle at 30% 25%, rgba(255,255,255,.95), transparent 8%),
+        radial-gradient(circle at 33% 27%, #ffdeff, transparent 28%),
+        radial-gradient(circle at 70% 70%, #905bff, transparent 39%),
+        linear-gradient(145deg, #67e6f5, #9671ff 45%, #ed5cc9);
+    box-shadow: 0 0 40px rgba(210,151,255,.7), 0 0 100px rgba(129,111,255,.45);
+    color: #fff; font-size: 34px;
+    animation: nx-spin 3s ease-in-out infinite;
+}
+.nx-name { color: #fff; font-size: clamp(2rem, 7vw, 3rem); font-weight: 850; letter-spacing: -.04em; }
+.nx-hey { margin-top: 10px; color: rgba(255,255,255,.82); font-size: clamp(.95rem, 3.4vw, 1.2rem); animation: nx-in .7s ease .55s both; }
+@keyframes nx-in { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes nx-spin { 0%,100% { transform: rotateY(-18deg) rotateX(6deg); } 50% { transform: rotateY(18deg) rotateX(-6deg); } }
+@keyframes nx-out {
+    0% { opacity: 1; transform: none; visibility: visible; }
+    100% { opacity: 0; transform: rotateX(-80deg) scale(1.25); visibility: hidden; pointer-events: none; }
+}
 </style>
 """, unsafe_allow_html=True)
 
@@ -1843,6 +1890,16 @@ typed = st.chat_input(
 typed_text = typed.text if typed else ""
 typed_files = list(typed.files) if typed else []
 incoming = bool(typed) or "pending" in st.session_state
+
+
+# ---- Intro splash (first ~4 seconds of a visit) ----
+if "splash_t0" not in st.session_state:
+    st.session_state["splash_t0"] = time.time()
+if time.time() - st.session_state["splash_t0"] < 3.6:
+    st.markdown(
+        """<div class="nx-splash"><div class="nx-splash-in"><div class="nx-logo">✦</div><div class="nx-name">Nexora AI</div><div class="nx-hey">Hey, how may I help you 🙂</div></div></div>""",
+        unsafe_allow_html=True,
+    )
 
 
 # ---- Main Page ----
