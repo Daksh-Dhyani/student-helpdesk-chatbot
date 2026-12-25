@@ -918,6 +918,13 @@ div[data-testid="stChatInput"] textarea {
 @keyframes nx-ping { 0% { opacity: .9; transform: translate(-50%,-50%) scale(.5); } 100% { opacity: 0; transform: translate(-50%,-50%) scale(1.7); } }
 @keyframes nx-fade { 0%,100% { opacity: .35; } 50% { opacity: .85; } }
 @media (max-width: 600px) { .nx-deco { margin-top: 190px; height: 200px; } .nx-em.e2 { left: 22%; } .nx-em.e5 { left: 74%; } }
+
+/* Chat without boxes: you on the right, Nexora on the left */
+div[data-testid="stChatMessage"] { border: 0 !important; background: transparent !important; box-shadow: none !important; padding: 8px 4px !important; }
+div[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) { flex-direction: row-reverse; text-align: right; }
+div[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) [data-testid="stChatMessageContent"] { text-align: right; }
+div[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) [data-testid="stChatMessageContent"] * { text-align: right; }
+div[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) { text-align: left; }
 </style>
 """, unsafe_allow_html=True)
 
