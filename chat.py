@@ -1928,43 +1928,6 @@ with header_right:
 
 if not chat["messages"] and not incoming:
     st.markdown(
-        """
-        <section class="hero-panel">
-            <div class="hero-copy">
-                <div class="hero-kicker">✦ Your ideas, upgraded</div>
-                <h1>Think bigger.<br><span>Go Nexora.</span></h1>
-                <p>
-                    Your AI companion for learning, writing, coding, brainstorming,
-                    and all the questions in between. Just ask—and get moving.
-                </p>
-                <div class="hero-chips">
-                    <span>🧠 Learn anything</span>
-                    <span>✍️ Write with ease</span>
-                    <span>💻 Build and code</span>
-                </div>
-            </div>
-            <div class="orb-stage" aria-hidden="true">
-                <div class="orb-halo"></div>
-                <div class="orb-ring orb-ring--one"></div>
-                <div class="orb-ring orb-ring--two"></div>
-                <div class="orb-core"><span>✦</span></div>
-                <div class="orb-tag orb-tag--top">
-                    💡
-                    <div>Fresh ideas<small>Ready to explore</small></div>
-                </div>
-                <div class="orb-tag orb-tag--bottom">
-                    ⚡
-                    <div>AI copilot<small>Always in your corner</small></div>
-                </div>
-                <span class="orb-sparkle orb-sparkle--one">✧</span>
-                <span class="orb-sparkle orb-sparkle--two">✦</span>
-            </div>
-        </section>
-        """,
-        unsafe_allow_html=True,
-    )
-
-    st.markdown(
         f"""
         <div class="welcome-card">
             <div class="welcome-icon">🤖</div>
