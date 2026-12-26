@@ -925,6 +925,19 @@ div[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) { fl
 div[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) [data-testid="stChatMessageContent"] { text-align: right; }
 div[data-testid="stChatMessage"]:has([aria-label="Chat message from user"]) [data-testid="stChatMessageContent"] * { text-align: right; }
 div[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) { text-align: left; }
+
+.incog-banner { display: inline-block; margin: 4px 0 8px; padding: 5px 12px; border-radius: 999px; font-size: 12px;
+  color: #e9e4ff; border: 1px solid rgba(170,143,255,.4); background: rgba(120,90,230,.16); }
+
+[data-testid="stToolbar"] { visibility: hidden !important; pointer-events: none !important; }
+div[data-testid="stPopoverBody"] { background: #14132a !important; border: 1px solid rgba(170,143,255,.3) !important; }
+
+header[data-testid="stHeader"] { pointer-events: none !important; }
+header[data-testid="stHeader"] [data-testid="stSidebarCollapsedControl"],
+header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
+header[data-testid="stHeader"] button { pointer-events: auto !important; }
+
+div[class*="st-key-top_incog"] button[kind="primary"] { background: linear-gradient(135deg,#5d47f7,#8b3dff) !important; border: 0 !important; color: #fff !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1160,25 +1173,110 @@ def current_chat():
 
 def start_new_chat():
     ss = st.session_state
-    if current_chat()["messages"]:  # an empty chat is already a fresh one
+    cur = current_chat()
+    if cur.get("incognito"):  # leaving incognito discards that chat
+        ss.chats.remove(cur)
+        fresh = new_chat()
+        ss.chats.insert(0, fresh)
+        ss.active = fresh["local"]
+    elif cur["messages"]:  # an empty chat is already a fresh one
         fresh = new_chat()
         ss.chats.insert(0, fresh)
         ss.active = fresh["local"]
 
 
+def encode_title(c):
+    """Pin and archive flags ride along in the saved title as tiny prefixes."""
+    return ("[p]" if c.get("pinned") else "") + ("[a]" if c.get("archived") else "") + c["title"]
+
+
+def decode_title(raw):
+    pinned = archived = False
+    raw = raw or ""
+    while raw[:3] in ("[p]", "[a]"):
+        if raw[:3] == "[p]":
+            pinned = True
+        else:
+            archived = True
+        raw = raw[3:]
+    return raw, pinned, archived
+
+
+def ensure_loaded(c, email):
+    """Load a saved chat's messages from the database if not loaded yet."""
+    ss = st.session_state
+    if c["loaded"]:
+        return True
+    if email and c["db_id"]:
+        try:
+            row = load_conversation(email, c["db_id"])
+            c["messages"] = (row or {}).get("messages") or []
+        except DBError:
+            ss.db_notice = "Couldn't open that saved chat right now."
+            return False
+    c["loaded"] = True
+    return True
+
+
 def open_chat(local):
     ss = st.session_state
-    ss.active = local
     email, _name = current_user()
+    ss.chats = [c for c in ss.chats if not c.get("incognito")]
+    ss.active = local
     for c in ss.chats:
-        if c["local"] == local and not c["loaded"]:
-            c["loaded"] = True
-            if email and c["db_id"]:
-                try:
-                    row = load_conversation(email, c["db_id"])
-                    c["messages"] = (row or {}).get("messages") or []
-                except DBError:
-                    ss.db_notice = "Couldn't open that saved chat right now."
+        if c["local"] == local:
+            ensure_loaded(c, email)
+
+
+def find_chat(local):
+    for c in st.session_state.chats:
+        if c["local"] == local:
+            return c
+    return None
+
+
+def rename_chat(local):
+    ss = st.session_state
+    email, _name = current_user()
+    c = find_chat(local)
+    new = " ".join(str(ss.get("rn_" + local, "")).split())[:60]
+    if not c or not new:
+        return
+    if ensure_loaded(c, email):
+        c["title"] = new
+        if not persist_chat(c, email):
+            ss.db_notice = "Couldn't save the new name right now."
+
+
+def toggle_flag(local, flag):
+    ss = st.session_state
+    email, _name = current_user()
+    c = find_chat(local)
+    if not c:
+        return
+    if ensure_loaded(c, email):
+        c[flag] = not c.get(flag)
+        if not persist_chat(c, email):
+            ss.db_notice = "Couldn't save that change right now."
+
+
+def toggle_incognito():
+    ss = st.session_state
+    cur = current_chat()
+    if cur.get("incognito"):
+        ss.chats.remove(cur)
+        normal = [c for c in ss.chats if not c.get("incognito")]
+        if normal:
+            ss.active = normal[0]["local"]
+        else:
+            fresh = new_chat()
+            ss.chats.insert(0, fresh)
+            ss.active = fresh["local"]
+    else:
+        fresh = new_chat()
+        fresh["incognito"] = True
+        ss.chats.insert(0, fresh)
+        ss.active = fresh["local"]
 
 
 def remove_chat(local):
@@ -1252,10 +1350,13 @@ def sync_saved_chats(email):
                 pass
             continue
         if r["id"] not in known:
+            _t, _p, _a = decode_title(r["title"])
             ss.chats.append({
                 "local": uuid.uuid4().hex,
                 "db_id": r["id"],
-                "title": r["title"],
+                "title": _t,
+                "pinned": _p,
+                "archived": _a,
                 "messages": [],
                 "loaded": False,
             })
@@ -1282,13 +1383,15 @@ def trim_messages(messages):
 
 def persist_chat(chat, email):
     """Save a signed-in user's chat. Returns False if saving failed."""
+    if chat.get("incognito"):
+        return True  # incognito chats are never saved
     if not email or not db_ready():
         return True
     try:
         chat["db_id"] = save_conversation(
             email,
             chat["db_id"],
-            chat["title"],
+            encode_title(chat),
             trim_messages(chat["messages"]),
         )
         return True
@@ -1760,38 +1863,6 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    if email:
-        st.markdown(
-            f'<div class="sb-card"><div style="font-size:0.86rem;color:#e5e7eb;">'
-            f'Signed in as <strong>{html.escape(str(user_name))}</strong>'
-            f'</div></div>',
-            unsafe_allow_html=True,
-        )
-        st.button("Log out", on_click=st.logout, use_container_width=True)
-        st.button(
-            ("✏️ Nickname: " + nickname) if nickname else "✏️ Set nickname",
-            on_click=lambda: st.session_state.update(show_nick=True),
-            use_container_width=True,
-        )
-    else:
-        if auth_configured():
-            st.button(
-                "↪ Sign in / Save chats",
-                on_click=st.login,
-                use_container_width=True,
-            )
-        else:
-            st.button(
-                "↪ Sign in / Save chats",
-                disabled=True,
-                use_container_width=True,
-            )
-        st.markdown(
-            '<div class="sb-card-note">Optional. Saves your chats across '
-            "devices and raises your daily limit.</div>",
-            unsafe_allow_html=True,
-        )
-
     st.button(
         "＋  New chat",
         key="sb_new_chat",
@@ -1801,31 +1872,61 @@ with st.sidebar:
     )
 
     st.markdown('<div class="side-label">Your chats</div>', unsafe_allow_html=True)
-    has_any_chat = any(c["messages"] or c["db_id"] for c in st.session_state.chats)
+    visible = [c for c in st.session_state.chats if not c.get("incognito")]
+    has_any_chat = any(c["messages"] or c["db_id"] for c in visible)
     if not has_any_chat:
         st.markdown(
             '<div class="saved-empty">No saved chats yet<br>'
             "<span>Start a conversation to begin</span></div>",
             unsafe_allow_html=True,
         )
-    else:
-        for c in st.session_state.chats:
-            mark = "● " if c["local"] == st.session_state.active else ""
-            cols = st.columns([5, 1])
-            cols[0].button(
-                mark + c["title"][:28],
-                key="open_" + c["local"],
-                on_click=open_chat,
-                args=(c["local"],),
+
+    def chat_row(c):
+        mark = "● " if c["local"] == st.session_state.active else ""
+        pin = "📌 " if c.get("pinned") else ""
+        cols = st.columns([5, 1])
+        cols[0].button(
+            mark + pin + c["title"][:26],
+            key="open_" + c["local"],
+            on_click=open_chat,
+            args=(c["local"],),
+            use_container_width=True,
+        )
+        with cols[1].popover("⋯", use_container_width=True):
+            st.text_input(
+                "Rename",
+                value=c["title"],
+                key="rn_" + c["local"],
+                max_chars=60,
+                label_visibility="collapsed",
+            )
+            st.button("✏️ Save name", key="rnb_" + c["local"],
+                      on_click=rename_chat, args=(c["local"],),
+                      use_container_width=True)
+            st.button(
+                "📌 Unpin" if c.get("pinned") else "📌 Pin",
+                key="pin_" + c["local"],
+                on_click=toggle_flag, args=(c["local"], "pinned"),
                 use_container_width=True,
             )
-            cols[1].button(
-                "🗑",
-                key="del_" + c["local"],
-                on_click=remove_chat,
-                args=(c["local"],),
-                help="Delete this chat",
+            st.button(
+                "📦 Unarchive" if c.get("archived") else "📦 Archive",
+                key="arc_" + c["local"],
+                on_click=toggle_flag, args=(c["local"], "archived"),
+                use_container_width=True,
             )
+            st.button("🗑 Delete", key="del_" + c["local"],
+                      on_click=remove_chat, args=(c["local"],),
+                      use_container_width=True)
+
+    active_chats = [c for c in visible if not c.get("archived") and (c["messages"] or c["db_id"])]
+    for c in [c for c in active_chats if c.get("pinned")] + [c for c in active_chats if not c.get("pinned")]:
+        chat_row(c)
+    archived_chats = [c for c in visible if c.get("archived")]
+    if archived_chats:
+        with st.expander("📦 Archived (" + str(len(archived_chats)) + ")"):
+            for c in archived_chats:
+                chat_row(c)
 
     st.button("Clear this chat", on_click=clear_current_chat, use_container_width=True)
 
@@ -1994,6 +2095,39 @@ with st.sidebar:
             if sure:
                 st.button("Delete all saved chats", on_click=delete_all_saved)
 
+    st.markdown('<div class="side-label">Account</div>', unsafe_allow_html=True)
+    if email:
+        st.markdown(
+            f'<div class="sb-card"><div style="font-size:0.86rem;color:#e5e7eb;">'
+            f'Signed in as <strong>{html.escape(str(user_name))}</strong>'
+            f'</div></div>',
+            unsafe_allow_html=True,
+        )
+        st.button("Log out", on_click=st.logout, use_container_width=True)
+        st.button(
+            ("✏️ Nickname: " + nickname) if nickname else "✏️ Set nickname",
+            on_click=lambda: st.session_state.update(show_nick=True),
+            use_container_width=True,
+        )
+    else:
+        if auth_configured():
+            st.button(
+                "↪ Sign in / Save chats",
+                on_click=st.login,
+                use_container_width=True,
+            )
+        else:
+            st.button(
+                "↪ Sign in / Save chats",
+                disabled=True,
+                use_container_width=True,
+            )
+        st.markdown(
+            '<div class="sb-card-note">Optional. Saves your chats across '
+            "devices and raises your daily limit.</div>",
+            unsafe_allow_html=True,
+        )
+
     st.caption(
         "Not an official service of any university or company. Answers about "
         "Chandigarh University come from verified facts. All other answers "
@@ -2019,7 +2153,7 @@ incoming = bool(typed) or "pending" in st.session_state
 
 
 # ---- Main Page ----
-header_left, header_right = st.columns([7, 1.25], vertical_alignment="center")
+header_left, header_mid, header_right = st.columns([6, 1.7, 1.25], vertical_alignment="center")
 with header_left:
     st.markdown(
         """
@@ -2032,6 +2166,16 @@ with header_left:
         </div>
         """,
         unsafe_allow_html=True,
+    )
+with header_mid:
+    _incog = bool(current_chat().get("incognito"))
+    st.button(
+        "🕶️ Incognito",
+        key="top_incog",
+        type="primary" if _incog else "secondary",
+        on_click=toggle_incognito,
+        help="Incognito chat: not saved and not shown in your history",
+        use_container_width=True,
     )
 with header_right:
     st.button(
@@ -2048,8 +2192,8 @@ if not chat["messages"] and not incoming:
         <span class="nx-home"></span>
         <div class="welcome-card">
             <div>
-                <strong>{html.escape(welcome)}</strong>
-                <small>Ask in English, Hindi, Hinglish—or share a coding or writing task.</small>
+                <strong>{html.escape("🕶️ Incognito chat" if chat.get("incognito") else welcome)}</strong>
+                <small>{"This chat won't be saved or appear in your history." if chat.get("incognito") else "Ask in English, Hindi, Hinglish—or share a coding or writing task."}</small>
             </div>
         </div>
         <div class="nx-deco" aria-hidden="true">
@@ -2066,6 +2210,12 @@ if not chat["messages"] and not incoming:
         unsafe_allow_html=True,
     )
 
+
+if chat["messages"] and chat.get("incognito"):
+    st.markdown(
+        '<div class="incog-banner">🕶️ Incognito chat · not saved</div>',
+        unsafe_allow_html=True,
+    )
 
 for m in chat["messages"]:
     with st.chat_message(
