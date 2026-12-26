@@ -938,6 +938,28 @@ header[data-testid="stHeader"] [data-testid="stExpandSidebarButton"],
 header[data-testid="stHeader"] button { pointer-events: auto !important; }
 
 div[class*="st-key-top_incog"] button[kind="primary"] { background: linear-gradient(135deg,#5d47f7,#8b3dff) !important; border: 0 !important; color: #fff !important; }
+
+/* Chat list rows + context menu (flat, like a modern chat app) */
+div[class*="st-key-open_"] button { border: 0 !important; background: transparent !important; box-shadow: none !important; justify-content: flex-start !important; text-align: left !important; padding-left: 10px !important; }
+div[class*="st-key-open_"] button:hover { background: rgba(255,255,255,.07) !important; }
+div[data-testid="stHorizontalBlock"]:has([data-testid="stPopover"]) [data-testid="stPopover"] { opacity: 0; transition: opacity .15s; }
+div[data-testid="stHorizontalBlock"]:has([data-testid="stPopover"]):hover [data-testid="stPopover"],
+div[data-testid="stHorizontalBlock"]:has([data-testid="stPopover"]) [data-testid="stPopover"]:focus-within { opacity: 1; }
+@media (hover: none) { div[data-testid="stHorizontalBlock"]:has([data-testid="stPopover"]) [data-testid="stPopover"] { opacity: 1; } }
+[data-testid="stPopover"] button { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+[data-testid="stPopover"] button [data-testid="stIconMaterial"] { display: none !important; }
+div[data-testid="stPopoverBody"] { min-width: 210px !important; padding: 6px !important; border-radius: 14px !important; }
+div[data-testid="stPopoverBody"] button { border: 0 !important; background: transparent !important; box-shadow: none !important; justify-content: flex-start !important; text-align: left !important; padding: 8px 12px !important; border-radius: 8px !important; min-height: 0 !important; }
+div[data-testid="stPopoverBody"] button:hover { background: rgba(255,255,255,.09) !important; }
+div[data-testid="stPopoverBody"] div[class*="st-key-arc_"] { border-top: 1px solid rgba(255,255,255,.1); margin-top: 6px; padding-top: 6px; }
+div[data-testid="stPopoverBody"] div[class*="st-key-del_"] button, div[data-testid="stPopoverBody"] div[class*="st-key-del_"] button * { color: #ff6b6b !important; }
+
+div[data-testid="stPopoverBody"] button [data-testid="stMarkdownContainer"],
+div[class*="st-key-open_"] button [data-testid="stMarkdownContainer"] { width: 100% !important; text-align: left !important; }
+div[data-testid="stPopoverBody"] button p, div[class*="st-key-open_"] button p { text-align: left !important; }
+
+div[data-testid="stPopoverBody"] button > div, div[class*="st-key-open_"] button > div,
+div[data-testid="stPopoverBody"] button > div > span, div[class*="st-key-open_"] button > div > span { justify-content: flex-start !important; width: 100% !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1240,6 +1262,7 @@ def rename_chat(local):
     email, _name = current_user()
     c = find_chat(local)
     new = " ".join(str(ss.get("rn_" + local, "")).split())[:60]
+    ss["renaming_" + local] = False
     if not c or not new:
         return
     if ensure_loaded(c, email):
@@ -1893,29 +1916,38 @@ with st.sidebar:
             use_container_width=True,
         )
         with cols[1].popover("⋯", use_container_width=True):
-            st.text_input(
-                "Rename",
-                value=c["title"],
-                key="rn_" + c["local"],
-                max_chars=60,
-                label_visibility="collapsed",
-            )
-            st.button("✏️ Save name", key="rnb_" + c["local"],
-                      on_click=rename_chat, args=(c["local"],),
-                      use_container_width=True)
             st.button(
-                "📌 Unpin" if c.get("pinned") else "📌 Pin",
+                "Unpin" if c.get("pinned") else "Pin",
                 key="pin_" + c["local"],
                 on_click=toggle_flag, args=(c["local"], "pinned"),
                 use_container_width=True,
             )
             st.button(
-                "📦 Unarchive" if c.get("archived") else "📦 Archive",
+                "Rename",
+                key="rnt_" + c["local"],
+                on_click=lambda l=c["local"]: st.session_state.update(
+                    {"renaming_" + l: not st.session_state.get("renaming_" + l, False)}
+                ),
+                use_container_width=True,
+            )
+            if st.session_state.get("renaming_" + c["local"]):
+                st.text_input(
+                    "New name",
+                    value=c["title"],
+                    key="rn_" + c["local"],
+                    max_chars=60,
+                    label_visibility="collapsed",
+                )
+                st.button("Save name", key="rnb_" + c["local"],
+                          on_click=rename_chat, args=(c["local"],),
+                          use_container_width=True)
+            st.button(
+                "Unarchive" if c.get("archived") else "Archive",
                 key="arc_" + c["local"],
                 on_click=toggle_flag, args=(c["local"], "archived"),
                 use_container_width=True,
             )
-            st.button("🗑 Delete", key="del_" + c["local"],
+            st.button("Delete", key="del_" + c["local"],
                       on_click=remove_chat, args=(c["local"],),
                       use_container_width=True)
 
