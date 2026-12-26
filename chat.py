@@ -1819,6 +1819,19 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
+    VOICE_LANGS = {
+        "English (India)": "en-IN",
+        "Hindi / Hinglish": "hi-IN",
+        "Punjabi": "pa-IN",
+        "Bengali": "bn-IN",
+        "Tamil": "ta-IN",
+        "Telugu": "te-IN",
+        "Marathi": "mr-IN",
+        "Gujarati": "gu-IN",
+        "English (US)": "en-US",
+    }
+    st.selectbox("🎙️ Voice language (mic)", list(VOICE_LANGS), index=1, key="voice_lang")
+
     with st.expander("👤 About you"):
         st.caption(
             "Optional. Helps Nexora AI tailor its answers. Kept only for this "
@@ -2120,6 +2133,122 @@ CAMERA_JS = r"""
 })();
 
 (function () {
+  /* Voice: mic button (speech to text, auto-sends) + Listen button on answers. */
+  var P = window.parent, D = P.document;
+  var LANG = __VOICE_LANG__;
+  var MIC = "M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z";
+  var SR = P.SpeechRecognition || P.webkitSpeechRecognition;
+  P.__nxVoiceLang = LANG;
+
+  function setText(ta, v) {
+    var setter = Object.getOwnPropertyDescriptor(P.HTMLTextAreaElement.prototype, "value").set;
+    setter.call(ta, v);
+    ta.dispatchEvent(new P.Event("input", { bubbles: true }));
+  }
+
+  function toast(t) {
+    var old = D.getElementById("nx-toast"); if (old) old.remove();
+    var d = D.createElement("div"); d.id = "nx-toast"; d.textContent = t;
+    d.style.cssText = "position:fixed;left:50%;bottom:110px;transform:translateX(-50%);z-index:100001;padding:10px 16px;border-radius:12px;background:#1b1830;color:#fff;border:1px solid rgba(170,143,255,.4);font:13px sans-serif;";
+    D.body.appendChild(d); P.setTimeout(function () { d.remove(); }, 2600);
+  }
+
+  var rec = null, listening = false;
+  function stopMic() { if (rec) { try { rec.stop(); } catch (e) {} } }
+  function setMicState(on) {
+    listening = on;
+    var b = D.querySelector("#nx-mic-wrap button");
+    if (b) b.style.cssText = on ? "color:#ff5c7a;animation:nx-micpulse 1s infinite;" : "";
+  }
+  function startMic() {
+    if (!SR) { toast("Voice input needs Chrome, Edge or Safari."); return; }
+    var ta = D.querySelector('[data-testid="stChatInput"] textarea');
+    if (!ta) return;
+    if (P.speechSynthesis) P.speechSynthesis.cancel();
+    rec = new SR();
+    rec.lang = P.__nxVoiceLang || "hi-IN";
+    rec.interimResults = true; rec.continuous = false;
+    var finalText = "";
+    rec.onresult = function (e) {
+      var t = "";
+      for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      finalText = t; setText(ta, t);
+    };
+    rec.onerror = function (e) {
+      setMicState(false);
+      toast(e.error === "not-allowed" ? "Please allow microphone access." : "Couldn't hear you, try again.");
+    };
+    rec.onend = function () {
+      setMicState(false);
+      if (finalText.trim()) {
+        P.setTimeout(function () {
+          var send = D.querySelector('[data-testid="stChatInputSubmitButton"]');
+          if (send) send.click();
+        }, 350);
+      }
+    };
+    setMicState(true); toast("Listening... speak now");
+    try { rec.start(); } catch (e) { setMicState(false); }
+  }
+
+  function injectMic() {
+    if (D.getElementById("nx-mic-wrap")) return;
+    var cam = D.getElementById("nx-cam-wrap");
+    if (!cam) return;
+    var src = cam.querySelector("button"); if (!src) return;
+    var wrap = D.createElement("div"); wrap.id = "nx-mic-wrap"; wrap.style.cssText = "display:flex;align-items:center;";
+    var btn = src.cloneNode(true);
+    btn.setAttribute("aria-label", "Speak"); btn.setAttribute("title", "Speak your question");
+    btn.type = "button";
+    var path = btn.querySelector("svg path"); if (path) path.setAttribute("d", MIC);
+    btn.addEventListener("click", function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (listening) stopMic(); else startMic();
+    });
+    wrap.appendChild(btn);
+    cam.parentElement.insertBefore(wrap, cam.nextSibling);
+    if (!D.getElementById("nx-voice-css")) {
+      var st = D.createElement("style"); st.id = "nx-voice-css";
+      st.textContent = "@keyframes nx-micpulse{0%,100%{opacity:1}50%{opacity:.35}} .nx-listen{margin:6px 0 2px;padding:5px 12px;border-radius:999px;border:1px solid rgba(170,143,255,.35);background:rgba(120,90,230,.14);color:#e9e4ff;font:12px sans-serif;cursor:pointer}.nx-listen:hover{background:rgba(120,90,230,.3)}";
+      D.head.appendChild(st);
+    }
+  }
+
+  function speak(text, btn) {
+    var S = P.speechSynthesis; if (!S) { toast("Read-aloud isn't supported in this browser."); return; }
+    if (S.speaking && btn.dataset.on === "1") { S.cancel(); return; }
+    S.cancel();
+    D.querySelectorAll(".nx-listen").forEach(function (b) { b.dataset.on = "0"; b.textContent = "🔊 Listen"; });
+    var clean = text.replace(/[`*_#>]/g, " ").replace(/https?:\/\/\S+/g, " link ").replace(/\s+/g, " ").trim().slice(0, 3500);
+    var u = new P.SpeechSynthesisUtterance(clean);
+    var deva = /[\u0900-\u097F]/.test(clean);
+    u.lang = deva ? "hi-IN" : ((P.__nxVoiceLang || "").indexOf("en-US") === 0 ? "en-US" : "en-IN");
+    var vs = S.getVoices();
+    for (var i = 0; i < vs.length; i++) { if (vs[i].lang === u.lang) { u.voice = vs[i]; break; } }
+    u.rate = 1;
+    u.onend = u.onerror = function () { btn.dataset.on = "0"; btn.textContent = "🔊 Listen"; };
+    btn.dataset.on = "1"; btn.textContent = "⏹ Stop";
+    S.speak(u);
+  }
+
+  function injectListen() {
+    D.querySelectorAll('[data-testid="stChatMessage"]').forEach(function (m) {
+      if (m.querySelector(".nx-listen")) return;
+      var c = m.querySelector('[data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]');
+      if (!c) return;
+      var md = c.querySelector('[data-testid="stMarkdown"]'); if (!md) return;
+      var b = D.createElement("button"); b.type = "button"; b.className = "nx-listen"; b.textContent = "🔊 Listen";
+      b.addEventListener("click", function () { speak(md.innerText || "", b); });
+      c.appendChild(b);
+    });
+  }
+
+  function tick() { injectMic(); injectListen(); }
+  if (P.__nxVoiceTimer) P.clearInterval(P.__nxVoiceTimer);
+  tick(); P.__nxVoiceTimer = P.setInterval(tick, 700);
+})();
+
+(function () {
   /* Streamlit scrolls chat apps to the bottom on load. On the home screen
      (hero visible, no messages) put the page back at the top. */
   var P = window.parent, D = P.document, last = null;
@@ -2198,7 +2327,11 @@ if email and st.session_state.nickname:
         "value": st.session_state.nickname,
     }
 components.html(
-    CAMERA_JS.replace("__NICK_COOKIE__", json.dumps(_cookie)), height=0
+    CAMERA_JS.replace("__NICK_COOKIE__", json.dumps(_cookie)).replace(
+        "__VOICE_LANG__",
+        json.dumps(VOICE_LANGS.get(st.session_state.get("voice_lang"), "hi-IN")),
+    ),
+    height=0,
 )
 
 
